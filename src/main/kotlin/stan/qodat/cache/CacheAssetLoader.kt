@@ -13,6 +13,7 @@ import qodat.cache.definition.InterfaceDefinition
 import qodat.cache.definition.SpriteDefinition
 import stan.qodat.Properties
 import stan.qodat.cache.impl.displee.DispleeCache
+import stan.qodat.cache.impl.displee.anims.ObjectAnimParser
 import stan.qodat.scene.runescape.animation.Animation
 import stan.qodat.scene.runescape.animation.AnimationLegacy
 import stan.qodat.scene.runescape.animation.AnimationMaya
@@ -131,8 +132,9 @@ class CacheAssetLoader(
     private fun maybeSubmitObjectAnimParser() {
         if (cache !is DispleeCache) return
         val objectAnimsDir = Properties.osrsCachePath.get().resolve("object_anims").toFile()
-        if (!objectAnimsDir.exists() || objectAnimsDir.listFiles().isNullOrEmpty()) {
-            println("Did not find object_anims dir, creating...")
+        val missing = !objectAnimsDir.exists() || objectAnimsDir.listFiles().isNullOrEmpty()
+        if (missing || !ObjectAnimParser.isUpToDate(objectAnimsDir.toPath())) {
+            println(if (missing) "Did not find object_anims dir, creating..." else "Object anim matches are outdated, rescanning...")
             objectAnimsDir.mkdirs()
             cache.ensureReady()
             BackgroundTasks.submit(addProgressIndicator = true, cache.objectAnimParser)

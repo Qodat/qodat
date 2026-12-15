@@ -2,6 +2,7 @@ package stan.qodat.cache.impl.displee.types
 
 import com.displee.cache.CacheLibrary
 import qodat.cache.definition.ObjectDefinition
+import stan.qodat.Properties
 import stan.qodat.cache.impl.oldschool.definition.ObjectDefinition as OsrsObjectDefinition
 import stan.qodat.cache.impl.oldschool.loader.ObjectLoader
 
@@ -27,6 +28,11 @@ class ObjectManager(
 
     fun getObjects(): Array<ObjectDefinition> {
         load()
+        // Re-attached on every list load so a rescan's matches are picked up.
+        val matchesDir = Properties.osrsCachePath.get().resolve("object_anims").toFile()
+        for ((id, definition) in objects) {
+            definition.useMatchedAnimations { NpcManager.readAnimationIds(matchesDir.resolve("$id.json")) }
+        }
         return objects.values.toTypedArray()
     }
 

@@ -82,14 +82,26 @@ class ObjectDefinition(val id: Int) : ObjectDefinition {
     override val animationIds: Array<String>
         get() {
             cachedAnimationIds?.let { return it }
-            val mapped = if (animationId == -1) CacheIdStrings.EMPTY
+            val own = if (animationId == -1) CacheIdStrings.EMPTY
             else arrayOf(CacheIdStrings.of(animationId))
+            val extra = matchedAnimationIds?.invoke() ?: CacheIdStrings.EMPTY
+            val mapped = if (extra.isEmpty()) own else (own + extra).distinct().toTypedArray()
             cachedAnimationIds = mapped
             return mapped
         }
 
+    /**
+     * Skeleton-matched animations from `object_anims/{id}.json`, read on first
+     * use of [animationIds]. Set by the object manager; see ObjectAnimParser.
+     */
+    fun useMatchedAnimations(provider: (() -> Array<String>)?) {
+        matchedAnimationIds = provider
+        cachedAnimationIds = null
+    }
+
     @Transient private var cachedModelIds: Array<String>? = null
     @Transient private var cachedAnimationIds: Array<String>? = null
+    @Transient private var matchedAnimationIds: (() -> Array<String>)? = null
 }
 
 data class ObjectSubOp(val index: Int, val subId: Int, val text: String)

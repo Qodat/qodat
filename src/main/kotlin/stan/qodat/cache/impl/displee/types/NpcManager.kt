@@ -79,9 +79,12 @@ class NpcManager(private val cacheLibrary: CacheLibrary) {
             }
         }
 
-        internal fun extraAnimationIds(npc: NpcDefinition, npcAnimsDir: File): Array<String> {
+        internal fun extraAnimationIds(npc: NpcDefinition, npcAnimsDir: File): Array<String> =
+            readAnimationIds(npcAnimsDir.resolve("${npc.id}.json"))
+
+        /** Reads a skeleton-match file written by AnimationSkeletonIndex; empty if absent. */
+        internal fun readAnimationIds(file: File): Array<String> {
             return try {
-                val file = npcAnimsDir.resolve("${npc.id}.json")
                 if (!file.isFile) return emptyArray()
                 file.bufferedReader().use { gson.fromJson<IntArray>(it, intArrayType) }
                     ?.let { CacheIdStrings.of(it) }
