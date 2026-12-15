@@ -51,8 +51,10 @@ object GltfCodec {
         clips: List<GltfAnimationClip> = emptyList(),
         textures: GltfTextureSource = GltfTextureSource.NONE,
         entityScale: GltfEntityScale = GltfEntityScale.IDENTITY,
+        faceColors: ShortArray = definition.getFaceColors(),
+        faceTextures: ShortArray? = definition.getFaceTextures(),
     ) {
-        val built = build(definition, name, clips, textures, entityScale)
+        val built = build(definition, name, clips, textures, entityScale, faceColors, faceTextures)
         Files.createDirectories(destination.parent)
         Files.write(destination, built)
     }
@@ -72,6 +74,8 @@ object GltfCodec {
         clips: List<GltfAnimationClip> = emptyList(),
         textures: GltfTextureSource = GltfTextureSource.NONE,
         entityScale: GltfEntityScale = GltfEntityScale.IDENTITY,
+        faceColors: ShortArray = definition.getFaceColors(),
+        faceTextures: ShortArray? = definition.getFaceTextures(),
     ): ByteArray {
         definition.computeTextureUVCoordinates()
         val nVert = definition.getVertexCount()
@@ -82,13 +86,12 @@ object GltfCodec {
         val fa = definition.getFaceVertexIndices1()
         val fb = definition.getFaceVertexIndices2()
         val fc = definition.getFaceVertexIndices3()
-        val colours = definition.getFaceColors()
+        val colours = faceColors
         val skins = definition.getVertexSkins() ?: IntArray(nVert)
         val pri = definition.getFacePriorities()
         val alphas = definition.getFaceAlphas()
         val faceSkins = definition.getFaceSkins()
         val faceTypes = definition.getFaceTypes()
-        val faceTextures = definition.getFaceTextures()
         val loadedTextures = LinkedHashMap<Int, GltfTextureImage>()
         for (id in distinctFaceTextureIds(faceTextures)) {
             textures.load(id)?.let { loadedTextures[id] = it }

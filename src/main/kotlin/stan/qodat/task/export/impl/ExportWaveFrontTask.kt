@@ -26,7 +26,6 @@ sealed class ExportWaveFrontTask(val saveDir: Path) : ExportTask() {
         val modelGroupName: String,
         val frames: List<AnimationFrame>,
         val model: ModelSkeleton,
-        val reColorMap: Map<Short, Short>? = null,
     ) : ExportWaveFrontTask(saveDir) {
 
         constructor(saveDir: Path, model: Model, frames: List<AnimationFrame>) :
@@ -38,12 +37,11 @@ sealed class ExportWaveFrontTask(val saveDir: Path) : ExportTask() {
                     modelGroupName = entity.formatFileName(),
                     frames = frames,
                     model = entity.createMergedModel(entity.formatName()),
-                    reColorMap = entity.getRecolorMap()
                 )
 
         override fun call(): ExportTaskResult {
 
-            val materials = model.modelDefinition.getFaceMaterials(reColorMap).toSet()
+            val materials = model.modelDefinition.getFaceMaterials(model.renderFaceColors(), model.renderFaceTextures()).toSet()
 
             val mtlWriter = WaveFrontWriter(saveDir)
             mtlWriter.writeMtlFile(materials, fileNameWithoutExtension = modelGroupName.replace(" ", "_"))
@@ -81,7 +79,6 @@ sealed class ExportWaveFrontTask(val saveDir: Path) : ExportTask() {
         private val writeMaterials: Boolean = true,
         private val fileName: String,
         private val materials: Set<WaveFrontMaterial>? = null,
-        val reColorMap: Map<Short, Short>? = null,
     ) : ExportWaveFrontTask(saveDir) {
 
         constructor(
@@ -91,7 +88,6 @@ sealed class ExportWaveFrontTask(val saveDir: Path) : ExportTask() {
             writeMaterials: Boolean = true,
             fileName: String = model.getName(),
             materials: Set<WaveFrontMaterial>? = null,
-            reColorMap: Map<Short, Short>? = null,
         ) : this(
             saveDir = saveDir,
             model = model as ModelSkeleton,
@@ -99,7 +95,6 @@ sealed class ExportWaveFrontTask(val saveDir: Path) : ExportTask() {
             writeMaterials = writeMaterials,
             fileName = fileName,
             materials = materials,
-            reColorMap = reColorMap
         )
 
         constructor(
@@ -113,7 +108,6 @@ sealed class ExportWaveFrontTask(val saveDir: Path) : ExportTask() {
             animationFrame = animationFrame,
             writeMaterials = writeMaterials,
             fileName = entity.formatFileName(),
-            reColorMap = entity.getRecolorMap()
         )
 
         override fun call(): ExportTaskResult {
@@ -135,7 +129,7 @@ sealed class ExportWaveFrontTask(val saveDir: Path) : ExportTask() {
                 if (animationFrame != null)
                     model.animate(animationFrame)
 
-                val materials = materials ?: model.modelDefinition.getFaceMaterials(reColorMap).toSet()
+                val materials = materials ?: model.modelDefinition.getFaceMaterials(model.renderFaceColors(), model.renderFaceTextures()).toSet()
                 writer.writeObjFile(
                     model, materials,
                     mtlFileNameWithoutExtension = fileName,

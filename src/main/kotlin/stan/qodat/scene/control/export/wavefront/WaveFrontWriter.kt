@@ -57,9 +57,12 @@ class WaveFrontWriter(private val saveDir: Path) {
                 objFileWriter.println("vn " + normal.x + " " + normal.y + " " + normal.z)
             }
 
+            // Same colours as the task used to build [materials], or indexOf misses (-1).
+            val faceColors = model.renderFaceColors()
+            val faceTextures = model.renderFaceTextures()
             for (face in 0 until model.getFaceCount()) {
                 val (v1, v2, v3) = model.getVertices(face)
-                val material = modelDefinition.getFaceMaterial(face)
+                val material = modelDefinition.getFaceMaterial(face, faceColors, faceTextures)
                 val materialIndex = materials.indexOf(material)
                 objFileWriter.println("usemtl m$materialIndex")
                 material.encodeObj(objFileWriter, face, v1 + 1, v2 + 1, v3 + 1)

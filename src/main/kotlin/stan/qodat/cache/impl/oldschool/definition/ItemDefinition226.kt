@@ -90,6 +90,9 @@ class ItemDefinition226(private val id: Int) : ItemDefinition {
             nameOrNull = value
         }
     override val modelIds: Array<String> by lazy { arrayOf(inventoryModel.toString()) }
-    override val findColor: ShortArray? = recolorToFind
-    override val replaceColor: ShortArray? = recolorToReplace
+    // Getters, not initialisers: the loader fills the arrays after construction.
+    override val findColor: ShortArray? get() = recolorToFind
+    override val replaceColor: ShortArray? get() = recolorToReplace
+    override val findTexture: ShortArray? get() = retextureToFind
+    override val replaceTexture: ShortArray? get() = retextureToReplace
 }

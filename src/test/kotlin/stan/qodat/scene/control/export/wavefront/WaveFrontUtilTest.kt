@@ -3,51 +3,56 @@ package stan.qodat.scene.control.export.wavefront
 import qodat.cache.definition.ModelDefinition
 import qodat.cache.models.FaceNormal
 import qodat.cache.models.VertexNormal
-import java.awt.Color
+import stan.qodat.util.HslPalette
+import java.io.PrintWriter
+import java.io.StringWriter
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 
 class WaveFrontUtilTest {
 
     @Test
-    fun missingTexturesUseConvertedFaceColorAndDefaultAlpha() {
+    fun missingTexturesUseThePaletteColourAndDefaultAlpha() {
         val definition = ColorOnlyModelDefinition(colors = shortArrayOf(0))
-        val material = definition.getFaceMaterial(0)
-        val color = assertIs<WaveFrontMaterial.Color>(material)
-        val expected = rs2Hsb(0)
-        assertEquals(expected.red / 255.0, color.r, 1e-9)
-        assertEquals(expected.green / 255.0, color.g, 1e-9)
-        assertEquals(expected.blue / 255.0, color.b, 1e-9)
+        val color = assertIs<WaveFrontMaterial.Color>(definition.getFaceMaterial(0))
+        assertPalette(0, color)
         assertEquals(0.0, color.alpha)
     }
 
     @Test
     fun textureIdMinusOneStillUsesColorPath() {
+        val hsl = packedHsl(21, 7, 127)
         val definition = ColorOnlyModelDefinition(
-            colors = shortArrayOf(packedHsb(21, 7, 127)),
+            colors = shortArrayOf(hsl),
             textures = shortArrayOf((-1).toShort())
         )
-        val material = assertIs<WaveFrontMaterial.Color>(definition.getFaceMaterial(0))
-        val expected = rs2Hsb(packedHsb(21, 7, 127).toInt())
-        assertEquals(expected.red / 255.0, material.r, 1e-9)
-        assertEquals(expected.green / 255.0, material.g, 1e-9)
-        assertEquals(expected.blue / 255.0, material.b, 1e-9)
+        assertPalette(hsl.toInt(), assertIs<WaveFrontMaterial.Color>(definition.getFaceMaterial(0)))
     }
 
     @Test
-    fun recolorMapReplacesTheLookedUpHsbBeforeConversion() {
-        val source = 10.toShort()
-        val replacement = packedHsb(0, 0, 127)
-        val definition = ColorOnlyModelDefinition(colors = shortArrayOf(source))
-        val withoutMap = assertIs<WaveFrontMaterial.Color>(definition.getFaceMaterial(0))
-        val withMap = assertIs<WaveFrontMaterial.Color>(
-            definition.getFaceMaterial(0, mapOf(source to replacement))
+    fun usesTheClientHslPaletteNotGenericHsb() {
+        // Bow of faerdhinen base colour; generic HSB gave a different shade than the viewer.
+        val hsl = (-32535).toShort()
+        val material = assertIs<WaveFrontMaterial.Color>(
+            ColorOnlyModelDefinition(colors = shortArrayOf(hsl)).getFaceMaterial(0)
         )
-        val expected = rs2Hsb(replacement.toInt())
-        assertEquals(expected.red / 255.0, withMap.r, 1e-9)
-        assertTrue(withoutMap.r != withMap.r || withoutMap.g != withMap.g || withoutMap.b != withMap.b)
+        assertPalette(hsl.toInt() and 0xFFFF, material)
+    }
+
+    @Test
+    fun passedFaceColoursReplaceTheRawOnes() {
+        val replacement = packedHsl(0, 0, 127)
+        val definition = ColorOnlyModelDefinition(colors = shortArrayOf(10))
+        val raw = assertIs<WaveFrontMaterial.Color>(definition.getFaceMaterial(0))
+        val recolored = assertIs<WaveFrontMaterial.Color>(
+            definition.getFaceMaterial(0, faceColors = shortArrayOf(replacement))
+        )
+        assertPalette(replacement.toInt(), recolored)
+        assertNotEquals(raw, recolored)
     }
 
     @Test
@@ -62,9 +67,20 @@ class WaveFrontUtilTest {
     }
 
     @Test
+    fun mtlDissolveIsOpacitySoTransparencyIsInverted() {
+        fun mtl(material: WaveFrontMaterial) = StringWriter().also { out ->
+            PrintWriter(out).use { material.encodeMtl(it, Path.of(".")) }
+        }.toString()
+        assertFalse(mtl(WaveFrontMaterial.Color(1.0, 1.0, 1.0, 0.0)).lines().any { it.startsWith("d ") })
+        // RuneScape alpha 204/255 is mostly see-through, so MTL opacity must be 0.2, not 0.8.
+        val line = mtl(WaveFrontMaterial.Color(1.0, 1.0, 1.0, 0.8)).lines().single { it.startsWith("d ") }
+        assertEquals(0.2, line.removePrefix("d ").toDouble(), 1e-9)
+    }
+
+    @Test
     fun getFaceMaterialsCoversEveryFaceAndDeduplicatesEqualColors() {
         val definition = ColorOnlyModelDefinition(
-            colors = shortArrayOf(0, 0, packedHsb(10, 3, 40)),
+            colors = shortArrayOf(0, 0, packedHsl(10, 3, 40)),
             alphas = byteArrayOf(0, 0, 0)
         )
         val materials = definition.getFaceMaterials()
@@ -74,22 +90,14 @@ class WaveFrontUtilTest {
         assertEquals(0, ColorOnlyModelDefinition(colors = shortArrayOf()).getFaceMaterials().size)
     }
 
-    @Test
-    fun unusedRecolorEntriesAreIgnored() {
-        val definition = ColorOnlyModelDefinition(colors = shortArrayOf(5))
-        val original = definition.getFaceMaterial(0) as WaveFrontMaterial.Color
-        val remapped = definition.getFaceMaterial(0, mapOf(99.toShort() to packedHsb(0, 7, 127))) as WaveFrontMaterial.Color
-        assertEquals(original, remapped)
-    }
+    private fun packedHsl(hue: Int, saturation: Int, lightness: Int): Short =
+        ((hue and 0x3f shl 10) or (saturation and 0x07 shl 7) or (lightness and 0x7f)).toShort()
 
-    private fun packedHsb(hue: Int, saturation: Int, brightness: Int): Short =
-        ((hue and 0x3f shl 10) or (saturation and 0x07 shl 7) or (brightness and 0x7f)).toShort()
-
-    private fun rs2Hsb(hsb: Int): Color {
-        val hue = hsb shr 10 and 0x3f
-        val saturation = hsb shr 7 and 0x07
-        val brightness = hsb and 0x7f
-        return Color.getHSBColor(hue.toFloat() / 63, saturation.toFloat() / 7, brightness.toFloat() / 127)
+    private fun assertPalette(hsl: Int, material: WaveFrontMaterial.Color) {
+        val rgb = HslPalette.rgb(hsl)
+        assertEquals((rgb shr 16 and 0xFF) / 255.0, material.r, 1e-9)
+        assertEquals((rgb shr 8 and 0xFF) / 255.0, material.g, 1e-9)
+        assertEquals((rgb and 0xFF) / 255.0, material.b, 1e-9)
     }
 
     private class ColorOnlyModelDefinition(

@@ -145,12 +145,14 @@ class ModelFaceMeshGroup(
      * a shaded model means a private one-face [AtlasMaterial] holding the Gouraud gradient.
      */
     private fun createMaterials(definition: ModelDefinition) : List<Material> {
+        val faceColors = model.renderFaceColors()
+        val faceTextures = model.renderFaceTextures()
         val shading = if (model.shadingProperty.get())
-            definition.light()
+            definition.light(faceColors = IntArray(faceColors.size) { faceColors[it].toInt() and 0xFFFF })
         else
             null
         return MutableList(definition.getFaceCount()) { face ->
-            val material = definition.getMaterial(face, DispleeCache)
+            val material = definition.getMaterial(face, DispleeCache, faceColors, faceTextures)
             if (shading == null || material !is ColorMaterial)
                 return@MutableList material.fxMaterial
             val alpha = model.getRenderFaceAlphas()?.get(face)

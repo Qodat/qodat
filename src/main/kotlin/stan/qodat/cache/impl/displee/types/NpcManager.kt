@@ -74,6 +74,8 @@ class NpcManager(private val cacheLibrary: CacheLibrary) {
                 }
                 override val findColor = npc.recolorToFind
                 override val replaceColor = npc.recolorToReplace
+                override val findTexture = npc.retextureToFind
+                override val replaceTexture = npc.retextureToReplace
             }
         }
 

@@ -84,6 +84,8 @@ class BlenderFormat(
                         GltfTextureSource.from(Properties.viewerCache.get()),
                         if (exportable is Entity<*>) GltfEntityScale.from(exportable.definition)
                         else GltfEntityScale.IDENTITY,
+                        model.renderFaceColors(),
+                        model.renderFaceTextures(),
                     )
                     return ExportTaskResult.Success(file)
                 }

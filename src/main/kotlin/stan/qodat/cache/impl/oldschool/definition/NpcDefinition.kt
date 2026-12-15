@@ -67,6 +67,8 @@ class NpcDefinition(val id: Int) : NPCDefinition {
         get() = models?.let { CacheIdStrings.of(it) } ?: CacheIdStrings.EMPTY
     override val findColor: ShortArray? get() = recolorToFind
     override val replaceColor: ShortArray? get() = recolorToReplace
+    override val findTexture: ShortArray? get() = retextureToFind
+    override val replaceTexture: ShortArray? get() = retextureToReplace
     override val primaryAnimationIds: Array<String> get() = NpcPrimaryAnimations.ids(this)
     override val animationRoleLabels: Map<String, String> get() = NpcPrimaryAnimations.labels(this)
     override val animationIds: Array<String> get() = primaryAnimationIds

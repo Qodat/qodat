@@ -61,7 +61,9 @@ import java.io.File
 class Model(label: String,
             modelDefinition: ModelDefinition,
             internal val findColor: ShortArray? = null,
-            internal val replaceColor: ShortArray? = null
+            internal val replaceColor: ShortArray? = null,
+            internal val findTexture: ShortArray? = null,
+            internal val replaceTexture: ShortArray? = null
 ) : ModelSkeleton(modelDefinition),
     Exportable,
     ViewNodeProvider,
@@ -80,6 +82,14 @@ class Model(label: String,
     private val highlightRefCount = HashMap<Int, Int>()
     private val highlightSpheresByGroup = HashMap<Int, List<Node>>()
     private var lastAnimatedFrame: AnimationFrame? = null
+
+    /** Face colours after the owning entity's recolours, as the client draws them. */
+    override fun renderFaceColors(): ShortArray =
+        ModelRecolor.apply(modelDefinition.getFaceColors(), findColor, replaceColor)
+
+    /** Face textures after the owning entity's retextures, or null when the model has none. */
+    override fun renderFaceTextures(): ShortArray? =
+        modelDefinition.getFaceTextures()?.let { ModelRecolor.apply(it, findTexture, replaceTexture) }
 
     val pose = ModelPose()
     internal var skeletonOverlay: SkeletonOverlay? = null

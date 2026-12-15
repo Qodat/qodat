@@ -182,10 +182,19 @@ fun createSelectTabListener(id: String, selectProperty: SimpleStringProperty, ta
     }
 }
 
-fun ModelDefinition.getMaterial(face: Int, cache: Cache): stan.qodat.scene.paint.Material {
+/**
+ * [faceColors] and [faceTextures] default to the raw model; pass a [Model]'s render arrays to
+ * get the entity's recolours and retextures.
+ */
+fun ModelDefinition.getMaterial(
+    face: Int,
+    cache: Cache,
+    faceColors: ShortArray = getFaceColors(),
+    faceTextures: ShortArray? = getFaceTextures(),
+): stan.qodat.scene.paint.Material {
     val faceAlpha = getFaceAlphas()?.getOrNull(face)
-    val faceColor = getFaceColors()[face]
-    val faceTexture = getFaceTextures()
+    val faceColor = faceColors[face]
+    val faceTexture = faceTextures
         ?.getOrNull(face)?.toInt()
         ?.takeIf { textureId -> textureId != -1 }
         ?.let { cache.getTexture(it) }

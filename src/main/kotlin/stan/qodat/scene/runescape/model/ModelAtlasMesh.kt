@@ -182,7 +182,7 @@ class ModelAtlasMesh(private val model: Model, private val faceList: List<Int>? 
             return atlas
 
         val viewMode = model.viewModeProperty.get()
-        val recoloredFaces = recolor(definition)
+        val recoloredFaces = recolor()
         // Diagnostic view modes replace face colours outright, so shading them would only
         // obscure the very thing they are meant to show.
         val shading = if (model.shadingProperty.get() && !viewMode.isDiagnostic())
@@ -207,22 +207,10 @@ class ModelAtlasMesh(private val model: Model, private val faceList: List<Int>? 
     }
 
     /**
-     * Applies the model's find/replace colour mapping, which the client resolves before lighting.
+     * The model's recoloured faces, which the client resolves before lighting.
      */
-    private fun recolor(definition: ModelDefinition): IntArray {
-        val faceColors = definition.getFaceColors()
-        val findColor = model.findColor
-        val replaceColor = model.replaceColor
-        return IntArray(definition.getFaceCount()) { face ->
-            var color = faceColors[face]
-            if (findColor != null && replaceColor != null) {
-                assert(findColor.size == replaceColor.size)
-                for (i in findColor.indices) {
-                    if (findColor[i] == color)
-                        color = replaceColor[i]
-                }
-            }
-            color.toInt() and 0xFFFF
-        }
+    private fun recolor(): IntArray {
+        val faceColors = model.renderFaceColors()
+        return IntArray(faceColors.size) { face -> faceColors[face].toInt() and 0xFFFF }
     }
 }

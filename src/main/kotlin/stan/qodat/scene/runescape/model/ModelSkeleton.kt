@@ -26,6 +26,12 @@ import kotlin.math.sqrt
 open class ModelSkeleton(internal val modelDefinition: ModelDefinition)
     : Transformable {
 
+    /** Face colours as drawn; [Model] applies its entity's recolours. */
+    open fun renderFaceColors(): ShortArray = modelDefinition.getFaceColors()
+
+    /** Face textures as drawn; [Model] applies its entity's retextures. */
+    open fun renderFaceTextures(): ShortArray? = modelDefinition.getFaceTextures()
+
     @Transient private var pointXOffset = 0
     @Transient private var pointYOffset = 0
     @Transient private var pointZOffset = 0

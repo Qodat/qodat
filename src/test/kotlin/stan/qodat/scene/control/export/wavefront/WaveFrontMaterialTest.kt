@@ -18,8 +18,9 @@ class WaveFrontMaterialTest {
 
     @Test
     fun colorMtlWritesAlphaWhenPositive() {
+        // alpha is RuneScape transparency; MTL d is opacity.
         val mtl = captureMtl(WaveFrontMaterial.Color(1.0, 0.0, 0.5, 0.25))
-        assertEquals(listOf("Kd 1.0 0.0 0.5", "d 0.25"), mtl)
+        assertEquals(listOf("Kd 1.0 0.0 0.5", "d 0.75"), mtl)
     }
 
     @Test
@@ -34,7 +35,7 @@ class WaveFrontMaterialTest {
 
         val positive = StringWriter()
         WaveFrontMaterial.Color(1.0, 1.0, 1.0, 1.0).tryEncodeAlpha(PrintWriter(positive, true))
-        assertEquals("d 1.0${System.lineSeparator()}", positive.toString())
+        assertEquals("d 0.0${System.lineSeparator()}", positive.toString())
     }
 
     @Test

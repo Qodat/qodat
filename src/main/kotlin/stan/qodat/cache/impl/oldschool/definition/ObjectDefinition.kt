@@ -77,6 +77,8 @@ class ObjectDefinition(val id: Int) : ObjectDefinition {
         }
     override val findColor: ShortArray? get() = recolorToFind
     override val replaceColor: ShortArray? get() = recolorToReplace
+    override val findTexture: ShortArray? get() = retextureToFind
+    override val replaceTexture: ShortArray? get() = textureToReplace
     override val animationIds: Array<String>
         get() {
             cachedAnimationIds?.let { return it }

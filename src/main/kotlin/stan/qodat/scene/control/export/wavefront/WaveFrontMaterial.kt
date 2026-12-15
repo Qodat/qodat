@@ -10,14 +10,18 @@ import java.io.PrintWriter
 import java.nio.file.Path
 import javax.imageio.ImageIO
 
+/**
+ * @param alpha RuneScape face transparency scaled to 0..1: 0 is opaque, 1 is invisible.
+ */
 sealed class WaveFrontMaterial(private val alpha: Double) {
 
     abstract fun encodeMtl(mtlWriter: PrintWriter, directory: Path)
     abstract fun encodeObj(objWriter: PrintWriter, face: Int, x: Int, y: Int, z: Int)
 
+    /** MTL `d` is opacity (1 is opaque), the inverse of RuneScape's transparency. */
     fun tryEncodeAlpha(mtlWriter: PrintWriter) {
         if (alpha > 0.0)
-            mtlWriter.println("d $alpha")
+            mtlWriter.println("d ${1.0 - alpha}")
     }
 
     data class Color(val r: Double, val g: Double, val b: Double, val alpha: Double) : WaveFrontMaterial(alpha) {

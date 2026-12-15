@@ -15,6 +15,14 @@ interface EntityDefinition {
     val name: String
     val modelIds: Array<String>
 
+    /**
+     * Colour pairs the client applies to the model, in order: each find/replace pair
+     * rewrites every matching face, so a later pair can recolour an earlier result.
+     */
     val findColor: ShortArray?
     val replaceColor: ShortArray?
+
+    /** Texture pairs, applied to face textures the same way as [findColor]. */
+    val findTexture: ShortArray? get() = null
+    val replaceTexture: ShortArray? get() = null
 }

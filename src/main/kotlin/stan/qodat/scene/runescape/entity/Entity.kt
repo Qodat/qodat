@@ -132,7 +132,17 @@ abstract class Entity<D : EntityDefinition>(
     }
 
     private fun modelFromDefinition(modelId: String, modelDefinition: ModelDefinition) =
-        Model(modelId, modelDefinition, definition.findColor, definition.replaceColor)
+        recoloredModel(modelId, modelDefinition)
+
+    /** Wraps [modelDefinition] with this entity's recolours and retextures. */
+    private fun recoloredModel(name: String, modelDefinition: ModelDefinition) = Model(
+        name,
+        modelDefinition,
+        definition.findColor,
+        definition.replaceColor,
+        definition.findTexture,
+        definition.replaceTexture
+    )
 
     private fun loadModelDefinitions(): List<Pair<String, ModelDefinition>> =
         definition.modelIds.mapNotNull { modelId ->
@@ -146,13 +156,13 @@ abstract class Entity<D : EntityDefinition>(
         val merged = preparedMerged
         return if (merged != null) {
             val multiModelName = "models_${loaded.joinToString { it.second.getName() + "_" }}"
-            arrayOf(Model(multiModelName, merged, definition.findColor, definition.replaceColor))
+            arrayOf(recoloredModel(multiModelName, merged))
         } else if (loaded.size > 1 && mergeModelsEnabled()) {
             PerfTrace.span("entity.mergeModels ${getName()}") {
                 val modelDefinition = RS2ModelBuilder(*loaded.map { it.second }.toTypedArray()).build()
                 preparedMerged = modelDefinition
                 val multiModelName = "models_${loaded.joinToString { it.second.getName() + "_" }}"
-                arrayOf(Model(multiModelName, modelDefinition, definition.findColor, definition.replaceColor))
+                arrayOf(recoloredModel(multiModelName, modelDefinition))
             }
         } else
             loaded.map { (id, def) -> modelFromDefinition(id, def) }.toTypedArray()
@@ -178,9 +188,9 @@ abstract class Entity<D : EntityDefinition>(
         val out = LinkedHashMap<Long, Material>()
         for (model in getModels()) {
             val modelDefinition = model.modelDefinition
-            val colors = modelDefinition.getFaceColors()
+            val colors = model.renderFaceColors()
             val alphas = modelDefinition.getFaceAlphas()
-            val textures = modelDefinition.getFaceTextures()
+            val textures = model.renderFaceTextures()
             for (face in 0 until modelDefinition.getFaceCount()) {
                 val textureId = textures?.getOrNull(face)?.toInt() ?: -1
                 val key = if (textureId != -1) {
@@ -191,27 +201,21 @@ abstract class Entity<D : EntityDefinition>(
                     color.toLong() shl 16 or alpha.toLong()
                 }
                 if (key !in out) {
-                    out[key] = modelDefinition.getMaterial(face, cache)
+                    out[key] = modelDefinition.getMaterial(face, cache, colors, textures)
                 }
             }
         }
         return out.values.toTypedArray()
     }
 
-    fun getRecolorMap(): Map<Short, Short>? = definition.let {
-        it.findColor?.mapIndexed { index, toFind -> toFind to it.replaceColor!![index] }?.toMap()
-    }
-
-    fun createMergedModel(name: String) = Model(
+    fun createMergedModel(name: String) = recoloredModel(
         name,
         if (definition.modelIds.size == 1)
             getModels().first().modelDefinition
         else
             getModels().map { it.modelDefinition }
                 .toTypedArray()
-                .let { RS2ModelBuilder(*it).build() },
-        definition.findColor,
-        definition.replaceColor
+                .let { RS2ModelBuilder(*it).build() }
     )
 
     fun getDistinctModels() = if (!mergeModelsEnabled() || definition.modelIds.size == 1)

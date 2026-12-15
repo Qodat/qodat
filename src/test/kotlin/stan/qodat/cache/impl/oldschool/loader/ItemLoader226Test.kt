@@ -118,6 +118,12 @@ class ItemLoader226Test {
         assertTrue(def.recolorToReplace!!.contentEquals(shortArrayOf(0x5678.toShort())))
         assertTrue(def.retextureToFind!!.contentEquals(shortArrayOf(10)))
         assertTrue(def.retextureToReplace!!.contentEquals(shortArrayOf(20)))
+        // What the renderer and exporters read (issue #17: these were null for every item).
+        val entity: qodat.cache.definition.ItemDefinition = def
+        assertTrue(entity.findColor!!.contentEquals(shortArrayOf(0x1234)))
+        assertTrue(entity.replaceColor!!.contentEquals(shortArrayOf(0x5678.toShort())))
+        assertTrue(entity.findTexture!!.contentEquals(shortArrayOf(10)))
+        assertTrue(entity.replaceTexture!!.contentEquals(shortArrayOf(20)))
         assertEquals(4152, def.countObj!![0])
         assertEquals(5, def.countCo!![0])
     }

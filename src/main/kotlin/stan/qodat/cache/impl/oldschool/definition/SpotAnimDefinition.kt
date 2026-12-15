@@ -23,5 +23,7 @@ class SpotAnimDefinition(val id: Int) : SpotAnimationDefinition {
     override val modelIds: Array<String> get() = arrayOf(modelId.toString())
     override val findColor: ShortArray? get() = recolorToFind
     override val replaceColor: ShortArray? get() = recolorToReplace
+    override val findTexture: ShortArray? get() = textureToFind
+    override val replaceTexture: ShortArray? get() = textureToReplace
     override val animationIds: Array<String> get() = arrayOf(animationId.toString())
 }
